@@ -1,0 +1,24 @@
+services:
+  db:
+    # Postgres with the pgvector extension preinstalled (required by migrations/001_init.sql)
+    image: pgvector/pgvector:pg17
+    container_name: skill-radar-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: skill_radar
+    ports:
+      # Host port 5433 so it doesn't collide with other local Postgres containers on 5432
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs once, on first start with an empty data volume
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d skill_radar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

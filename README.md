@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Skill Radar
 
-## Getting Started
+A Next.js app that matches skills against job postings. Jobs are embedded with Voyage AI and stored in Postgres (pgvector) for semantic search; Claude powers the chat and extracts skills from uploaded resumes.
 
-First, run the development server:
+## Prerequisites
+
+- [Bun](https://bun.sh) (version pinned in `mise.toml`; run `mise install` if you use mise)
+- [Docker](https://www.docker.com/) for the local Postgres database
+- A Claude API key from the [Claude Console](https://console.anthropic.com/settings/keys)
+- A [Voyage AI](https://dashboard.voyageai.com) API key
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 1. Install dependencies
+bun install
+
+# 2. Create your env file, then fill in ANTHROPIC_API_KEY and VOYAGE_API_KEY
+cp .env.example .env.local
+
+# 3. Start Postgres (pgvector) on localhost:5433
+docker compose up -d
+
+# 4. Load some jobs
+bun run seed
+
+# 5. Start the dev server
+bun run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable            | Used for                                             |
+| ------------------- | ---------------------------------------------------- |
+| `DATABASE_URL`      | Postgres connection; the default matches `docker-compose.yml` |
+| `ANTHROPIC_API_KEY` | Chat and resume skill extraction (Claude)            |
+| `VOYAGE_API_KEY`    | Embeddings for job ingest and semantic search        |
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+`docker compose up -d` starts a `pgvector/pgvector:pg17` container named `skill-radar-db`, published on host port **5433** so it doesn't clash with another Postgres on 5432.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The schema in `migrations/` is applied automatically the first time the container starts with an empty data volume. To wipe the database and start over:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+docker compose down -v
+docker compose up -d
+```
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command                 | What it does                                          |
+| ----------------------- | ----------------------------------------------------- |
+| `bun run dev`           | Start the dev server                                  |
+| `bun run build`         | Production build                                      |
+| `bun run start`         | Serve the production build                            |
+| `bun run lint`          | Run ESLint                                            |
+| `bun run seed`          | Insert the built-in sample jobs                       |
+| `bun run seed:remoteok` | Import up to 100 live postings from RemoteOK (slow: it batches to stay under the embedding rate limit) |
