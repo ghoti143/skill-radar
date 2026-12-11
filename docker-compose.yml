@@ -8,8 +8,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: skill_radar
     ports:
-      # Host port 5433 so it doesn't collide with other local Postgres containers on 5432
-      - "5433:5432"
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Runs once, on first start with an empty data volume
